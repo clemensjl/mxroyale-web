@@ -38,6 +38,7 @@ SOCIAL = [
     'https://www.instagram.com/mxroyalegame/',
     'https://www.youtube.com/@mxroyalegame',
 ]
+DISCORD = 'https://discord.gg/mxroyale'  # wie DISCORD_EINLADUNG im Spiel (src/ui/beta.ts)
 SPRACHEN = ['en', 'de', 'es', 'fr', 'pt']          # Website-Sprachen (interner Schlüssel)
 HL = {'en': 'en', 'de': 'de', 'es': 'es', 'fr': 'fr', 'pt': 'pt-BR'}  # hreflang / <html lang>
 KURZ = {'en': 'EN', 'de': 'DE', 'es': 'ES', 'fr': 'FR', 'pt': 'PT'}
@@ -427,7 +428,8 @@ def footer(lang, pfad):
 </footer>"""
 
 
-def seite(lang, pfad, titel, desc, body, ld, og_titel=None, preload='', og_bild=('/img/og.jpg', 1200, 630, None), head_extra=''):
+def seite(lang, pfad, titel, desc, body, ld, og_titel=None, preload='', og_bild=('/img/og.jpg', 1200, 630, None), head_extra='',
+          css_extra='', fuss=None, js_extra='', fonts=FONTS):
     assert len(titel) <= 60, (pfad, len(titel), titel)
     assert len(desc) <= 155, (pfad, len(desc), desc)
     t = TX[lang]
@@ -449,7 +451,7 @@ def seite(lang, pfad, titel, desc, body, ld, og_titel=None, preload='', og_bild=
 {alts}{head_extra}<meta name="theme-color" content="#15130f">
 <link rel="icon" href="/img/icon.png">
 <link rel="apple-touch-icon" href="/img/icon.png">
-{preload}{FONTS}<style>{FONTS_CSS}</style>
+{preload}{fonts}<style>{FONTS_CSS}</style>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MX Royale">
 <meta property="og:locale" content="{t['locale']}">
@@ -465,7 +467,7 @@ def seite(lang, pfad, titel, desc, body, ld, og_titel=None, preload='', og_bild=
 <meta name="twitter:description" content="{e(desc)}">
 <meta name="twitter:image" content="{SITE}{og_bild[0]}">
 <meta name="twitter:image:alt" content="{e(og_bild[3] or t['og_alt'])}">
-<style>{CSS.strip()}</style>
+<style>{CSS.strip()}{css_extra}</style>
 <script type="application/ld+json">
 {ldjson}
 </script>
@@ -473,10 +475,10 @@ def seite(lang, pfad, titel, desc, body, ld, og_titel=None, preload='', og_bild=
 <body>
 <a class="skip" href="#inhalt">{e(t['skip'])}</a>
 {body}
-{footer(lang, pfad)}
+{footer(lang, pfad) if fuss is None else fuss}
 {SCRIPT % PLAY_Q[lang]}
 {ZAEHL_JS}
-</body>
+{js_extra}</body>
 </html>
 """
 
@@ -487,7 +489,7 @@ ORG = {'@type': 'Organization', '@id': SITE + '/#org', 'name': 'MX Royale', 'url
        'description': 'Indie game team of three students from Austria',
        'email': 'info@mxroyale.com',
        'contactPoint': {'@type': 'ContactPoint', 'contactType': 'press', 'email': 'press@mxroyale.com'},
-       'sameAs': SOCIAL}
+       'sameAs': SOCIAL + [DISCORD]}
 
 
 def website(lang):
@@ -521,12 +523,6 @@ def videogame(lang):
 
 def faq_liste(lang):
     return [(q, a.format(nr=N_RACE, nf=N_FREE)) for q, a in FAQ[lang]]
-
-
-def faqpage(lang, pfad):
-    return {'@type': 'FAQPage', '@id': SITE + pfad + '#faq', 'inLanguage': HL[lang],
-            'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}}
-                           for q, a in faq_liste(lang)]}
 
 
 def breadcrumb(lang, pfad, name):
@@ -583,68 +579,142 @@ def diff_tag(t, lang):
     return f'<span class="tag">{e(t_diff(t, lang))}</span><span class="tag grau">{e(t_typ(t, lang))}</span>'
 
 
-# ── Startseite ─────────────────────────────────────────────────────────────────────────────────────
+# ── Startseite: Startgatter ────────────────────────────────────────────────────────────────────────
+# LANDINGPAGE (14.12.2026): Die Startseite ist nur noch ein Tor ins Spiel. Echter Spiel-Shot (Feld nach dem Gatterfall auf
+# Sunvale), davor ein Startgatter. Klick auf einen Spielweg: das Gatter fällt, Erdbrocken fliegen, dann öffnet das Spiel.
+# Inhalt (Strecken, Anleitung, Fakten, Presse) steht auf den Unterseiten und ist im Fuß verlinkt.
+HERO = 'start-gatter'  # img/start-gatter-{1600,800,hoch-700}.webp, erzeugt von _werkzeug/bilder.py hero
+LOGO_SVG = ('<svg viewBox="0 0 366.04 256" width="366" height="256" aria-hidden="true" focusable="false">'
+            '<path fill="#f4efe6" fill-rule="evenodd" d="M61.89 156.23 L70.12 97.64 L104.69 139.49 L124.22 139.49 L170.55 97.64 L162.32 156.23 L195.79 156.23 L215.40 16.74 L167.67 58.58 L131.70 16.74 L83.98 58.58 L48.01 16.74 L28.41 156.23 Z M258.60 86.48 L206.95 156.23 L243.22 156.23 L274.21 114.38 L293.44 156.23 L329.70 156.23 L297.66 86.48 L349.31 16.74 L313.04 16.74 L282.05 58.58 L262.82 16.74 L226.56 16.74 Z"/>'
+            '<path fill="#f5b82e" fill-rule="evenodd" d="M320.13 224.37 L293.78 224.37 L294.90 216.35 L316.67 216.35 L318.76 201.46 L297.00 201.46 L298.12 193.44 L324.47 193.44 L326.57 178.54 L284.18 178.54 L275.64 239.26 L318.03 239.26 Z M274.30 224.37 L249.10 224.37 L255.54 178.54 L239.50 178.54 L230.97 239.26 L272.21 239.26 Z M196.06 218.64 L214.39 218.64 L211.49 239.26 L227.53 239.26 L234.31 191.01 L223.60 178.54 L198.12 178.54 L183.90 191.01 L177.12 239.26 L193.16 239.26 Z M217.43 197.01 L216.48 203.75 L198.15 203.75 L199.10 197.01 L203.18 193.44 L214.36 193.44 Z M155.93 239.26 L159.49 213.92 L183.37 178.54 L165.15 178.54 L154.14 194.93 L147.74 178.54 L129.52 178.54 L143.45 213.92 L139.89 239.26 Z M79.61 239.26 L108.53 239.26 L120.13 229.09 L125.80 188.72 L117.06 178.54 L88.14 178.54 L76.54 188.72 L70.87 229.09 Z M104.93 223.08 L103.47 224.37 L88.85 224.37 L87.75 223.08 L91.73 194.72 L93.20 193.44 L107.81 193.44 L108.92 194.72 Z M32.78 239.26 L36.00 216.35 L47.26 216.35 L49.76 239.26 L66.51 239.26 L63.19 211.71 L70.81 205.03 L73.10 188.72 L64.36 178.54 L25.27 178.54 L16.74 239.26 Z M56.22 194.72 L55.45 200.17 L53.99 201.46 L38.09 201.46 L39.22 193.44 L55.12 193.44 Z"/></svg>')
+FINGER = 16  # Gatter-Finger (12 Startplätze + Rand); breite Schirme: Finger wachsen (flex-grow), schmale: overflow schneidet ab
+
+TOR_CSS = """
+.tor{--gh:clamp(112px,17vh,168px);position:relative;min-height:100vh;min-height:100svh;padding-bottom:calc(var(--gh) + 64px);-webkit-tap-highlight-color:transparent;overflow:hidden;background:var(--bg);isolation:isolate}
+.tor-bild{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%;z-index:-2;transform-origin:50% 70%}
+.tor::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(170deg,rgba(21,19,15,.74) 0,rgba(21,19,15,.38) 28%,rgba(21,19,15,0) 46%),linear-gradient(0deg,rgba(21,19,15,.55) 0,rgba(21,19,15,0) 34%)}
+.tor-kopf{position:relative;text-shadow:0 2px 14px rgba(21,19,15,.7);padding:clamp(20px,4vh,40px) clamp(16px,5vw,72px) 0;max-width:640px}
+.tor-logo{display:block;width:clamp(150px,19vw,250px);line-height:0}
+.tor-logo svg{width:100%;height:auto}
+.tor h1{font:italic 900 clamp(26px,3.4vw,42px)/1.05 "Barlow Condensed",sans-serif;margin:clamp(14px,2.4vh,24px) 0 8px;text-wrap:balance;letter-spacing:-.005em}
+.tor-kopf p{margin:0;font:500 clamp(16px,1.4vw,19px)/1.35 "Barlow Semi Condensed",sans-serif;color:#e4dccd;max-width:34ch}
+.tor-spr{position:absolute;top:clamp(20px,4vh,40px);right:clamp(16px,5vw,72px);display:flex;gap:2px;font:700 15px/1 "Barlow Semi Condensed",sans-serif;letter-spacing:.04em}
+.tor-spr a{text-decoration:none;padding:10px 7px;opacity:.8}.tor-spr a[aria-current]{opacity:1;color:var(--gelb)}
+.tor-spr a:hover{opacity:1}
+.gatter{position:absolute;left:0;right:0;bottom:0;height:var(--gh)}
+.finger{position:absolute;inset:0 0 14px;display:flex;gap:5px;padding:0 5px;overflow:hidden;perspective:900px;perspective-origin:50% -60%}
+.finger i{flex:1 0 clamp(46px,6.4vw,104px);transform-origin:50% 100%;border-top:5px solid #9a958a;
+  background:radial-gradient(circle,rgba(12,11,9,.7) 2.4px,transparent 2.9px) 50% 10px/15px 15px,linear-gradient(180deg,#67635a,#46433c 55%,#312f2a);
+  box-shadow:inset 3px 0 0 rgba(244,239,230,.08),inset -3px 0 0 rgba(0,0,0,.35)}
+.gatter::after{content:"";position:absolute;left:0;right:0;bottom:0;height:14px;background:linear-gradient(180deg,#24211b,var(--bg))}
+.tor-wege{position:absolute;left:clamp(16px,5vw,72px);bottom:calc(var(--gh) - 30px);display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;z-index:1}
+.tor .los{font-size:clamp(24px,3vw,38px);padding:16px clamp(22px,3vw,40px) 13px;white-space:nowrap;transition:transform .16s cubic-bezier(.2,.8,.2,1)}
+.tor .los:active{transform:skewX(-8deg) translateY(2px);box-shadow:3px 3px 0 #000}
+.tor .hier{background:var(--bg);text-decoration-color:var(--gelb);padding:10px 14px 9px;transform:skewX(-8deg);display:inline-block}
+.tor .hier span{display:inline-block;transform:skewX(8deg)}
+.tor-wege a{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tor .hier:active{transform:skewX(-8deg) translateY(2px)}
+.los:focus-visible,.hier:focus-visible,.tor-spr a:focus-visible,.tor-logo:focus-visible,.tor-fuss a:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+.roost{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.tor-fuss{background:var(--bg);padding:22px clamp(16px,5vw,72px) 30px;color:var(--muted);font-size:15px}
+.tor-fuss nav{display:flex;flex-wrap:wrap;gap:6px 40px}
+.tor-fuss ul{display:flex;flex-wrap:wrap;gap:4px 18px;list-style:none;margin:0;padding:0}
+.tor-fuss li{padding:6px 0}.tor-fuss a{color:var(--text);text-decoration:none;display:inline-block;margin:-6px 0;padding:6px 0}.tor-fuss a:hover{color:var(--gelb);text-decoration:underline}
+@media (hover:none){.tor .los:hover{transform:skewX(-8deg)}}
+@media (hover:hover) and (pointer:fine){.tor .los:hover{transform:skewX(-8deg) translateY(-3px)}}
+@media (max-aspect-ratio:4/5){.tor{--gh:clamp(96px,15vh,130px);padding-bottom:calc(var(--gh) + 124px)}.tor-bild{object-position:50% 55%}
+  .tor-wege{right:16px;bottom:calc(var(--gh) - 28px);flex-direction:column;align-items:stretch;gap:12px}
+  .tor .los{text-align:center;white-space:normal}.tor .hier{align-self:flex-start}}
+@media (prefers-reduced-motion:no-preference){
+  .finger i{animation:hoch .46s cubic-bezier(.2,.9,.3,1.18) both;animation-delay:calc(var(--i) * 24ms + 120ms)}
+  .tor-bild{transition:transform .62s cubic-bezier(.2,.8,.2,1)}
+  .faellt .tor-bild{transform:scale(1.07)}
+  .faellt .finger i{animation:none;transform:rotateX(-96deg);transition:transform .3s cubic-bezier(.55,.05,.85,.35);transition-delay:calc(var(--i) * 14ms)}
+  .faellt .tor-wege{transform:translateY(calc(var(--gh) * .9));opacity:0;transition:transform .3s cubic-bezier(.55,.05,.85,.35),opacity .2s .1s}
+}
+@keyframes hoch{from{transform:rotateX(-96deg)}to{transform:none}}
+"""
+
+# Gatterfall + Roost. Nur bei normalem Linksklick ohne Zusatztaste und ohne „Bewegung reduzieren“; sonst normaler Link.
+# Zähler (ZAEHL_JS) und ?von= laufen unverändert über ihre eigenen Klick-Listener; die Adresse wird erst beim Absprung gelesen.
+TOR_JS = """<script>
+(function () {
+  var tor = document.querySelector('.tor'), still = matchMedia('(prefers-reduced-motion: reduce)');
+  if (!tor) return;
+  function weg() { tor.querySelectorAll('.roost').forEach(function (c) { c.remove(); }); }
+  addEventListener('pageshow', function (e) { if (e.persisted) { tor.classList.remove('faellt'); weg(); } });
+  tor.querySelectorAll('.tor-wege a').forEach(function (a) {
+    a.addEventListener('click', function (ev) {
+      if (still.matches || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || tor.classList.contains('faellt')) return;
+      ev.preventDefault();
+      tor.classList.add('faellt');
+      roost(a.getBoundingClientRect());
+      setTimeout(function () { location.href = a.href; }, 520);
+    });
+  });
+  function roost(b) {
+    var c = document.createElement('canvas'), x = c.getContext('2d'), r = tor.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    if (!x) return;
+    c.className = 'roost'; c.setAttribute('aria-hidden', 'true');
+    c.width = r.width * d; c.height = r.height * d; tor.appendChild(c); x.scale(d, d);
+    var farben = ['#6b4a32', '#5a3c28', '#7d5a3c', '#4a3020', '#8a6a48'], teile = [], n = r.width < 600 ? 46 : 80;
+    var ox = b.left - r.left + b.width / 2, oy = r.height - 40;
+    for (var i = 0; i < n; i++) teile.push({ x: ox + (Math.random() - .5) * r.width * .5, y: oy + Math.random() * 30,
+      vx: (Math.random() - .5) * 1.6, vy: -(0.9 + Math.random() * 1.3), s: 3 + Math.random() * 7, w: Math.random() * 6, dw: (Math.random() - .5) * .02,
+      f: farben[i % farben.length] });
+    var t0 = performance.now();
+    (function bild(t) {
+      var dt = t - t0; x.clearRect(0, 0, r.width, r.height);
+      teile.forEach(function (p) {
+        var k = dt / 16, g = 1 + dt / 330;  // kommen auf den Betrachter zu: wachsen mit der Zeit
+        var px = p.x + p.vx * k * 6 * g, py = p.y + (p.vy * k + .018 * k * k) * 7, s = p.s * g;
+        x.save(); x.translate(px, py); x.rotate(p.w + p.dw * dt); x.fillStyle = p.f;
+        x.beginPath(); x.moveTo(-s, -s * .6); x.lineTo(s * .7, -s); x.lineTo(s, s * .5); x.lineTo(-s * .4, s); x.closePath(); x.fill(); x.restore();
+      });
+      if (dt < 560) requestAnimationFrame(bild); else c.remove();
+    })(t0);
+  }
+})();
+</script>"""
+
+
+def tor_fuss(lang):
+    p, t = PFAD[lang], TX[lang]
+    seiten = [(p['tracks'], t['nav_tracks']), (p['how'], t['nav_how']), (p['about'], t['nav_about']), (p['press'], t['nav_press']),
+              (NEWS_PFAD.get(lang, '/news/'), NEWS_TX.get(lang, NEWS_TX['en'])['nav'])]
+    soc = list(zip(SOCIAL, ['TikTok', 'Instagram', 'YouTube'])) + [(DISCORD, 'Discord')]
+    li = lambda paare, rel='': ''.join(f'<li><a href="{h}"{rel}>{e(n)}</a></li>' for h, n in paare)  # noqa: E731
+    return f"""<footer class="tor-fuss"><nav aria-label="{e(t['nav_aria'])}">
+  <ul>{li(seiten)}</ul>
+  <ul>{li(soc, ' rel="me noopener"')}</ul>
+  <ul>{li([(p['legal'], t['legal']), (p['privacy'], t['privacy'])])}<li>© 2026 MX Royale</li></ul>
+</nav></footer>"""
+
+
 def startseite(lang):
     pfad = PFAD[lang]['home']
-    c = ctx(lang)
-    karten_html = ''.join(f'<div class="karte"><b>{e(k.format(**c))}</b><p>{e(v.format(**c))}</p></div>' for k, v in TX[lang]['karten'])
-    strecken = ''.join(
-        f'<li><a href="{PFAD[lang]["tracks"]}#{t["id"]}">{img(t, lang=lang)}<div><h3>{e(t["name"])}</h3>{diff_tag(t, lang)}'
-        f'<p>{e(t_kurz(t, lang))}</p></div></a></li>' for t in TRACKS)
-    faq = ''.join(f'<h3>{e(q)}</h3><p>{e(a)}</p>' for q, a in faq_liste(lang))
-    body = f"""<header class="hero">
-  <picture><source media="(max-aspect-ratio: 4/5)" srcset="/img/hero-beach-jump-hoch-720.webp" width="720" height="867"><img class="hero-bild" src="/img/hero-beach-jump-1600.webp" srcset="/img/hero-beach-jump-800.webp 800w, /img/hero-beach-jump-1600.webp 1600w" sizes="100vw" width="1600" height="900" alt="{e(tx(lang, 'hero_alt'))}" fetchpriority="high"></picture>
-  {nav(lang, pfad)}
-  <div class="hero-inhalt" id="inhalt">
-    <div class="wrap">
-      <div class="logo" role="img" aria-label="MX Royale"><span class="mx" aria-hidden="true">MX</span><span class="pl" aria-hidden="true">ROYALE</span></div>
-      <h1 class="claim">{e(tx(lang, 'claim'))}</h1>
-      <p class="claim-sub">{e(tx(lang, 'claim_sub'))}</p>
-      {ride(lang)}
-      <p class="klein">{e(tx(lang, 'klein'))}</p>
-    </div>
+    t = TX[lang]
+    finger = ''.join(f'<i style="--i:{abs(i - 3)}"></i>' for i in range(FINGER))  # fällt/steht von der Play-Seite aus nach außen
+    body = f"""<header class="tor" id="inhalt">
+  <picture><source media="(max-aspect-ratio: 4/5)" srcset="/img/{HERO}-hoch-700.webp" width="700" height="900"><img class="tor-bild" src="/img/{HERO}-1600.webp" srcset="/img/{HERO}-800.webp 800w, /img/{HERO}-1600.webp 1600w" sizes="100vw" width="1600" height="900" alt="{e(tx(lang, 'hero_alt'))}" fetchpriority="high"></picture>
+  <div class="tor-kopf">
+    <a class="tor-logo" href="{pfad}" aria-label="MX Royale">{LOGO_SVG}</a>
+    <h1>{e(t['foot_claim'])}</h1>
+    <p>{e(tx(lang, 'claim_sub'))}</p>
   </div>
-</header>
-
-<main>
-<section>
-  <div class="wrap">
-    <h2>{tx(lang, 'h_get')}</h2>
-    <p class="lead">{e(tx(lang, 'get_lead'))}</p>
-    <div class="karten">{karten_html}</div>
+  <nav class="tor-spr" aria-label="{e(t['lang_aria'])}">{''.join(sprachlinks(lang, pfad))}</nav>
+  <div class="gatter"><div class="finger" aria-hidden="true">{finger}</div>
+    <div class="tor-wege"><a class="los cg" href="{CG}{CG_UTM}" rel="noopener">{e(t['ride_cg'])}</a><a class="hier spiel" href="{PLAY}{PLAY_Q[lang]}"><span>{e(t['ride_hier'])}</span></a></div>
   </div>
-</section>
-
-<section class="dunkel" id="tracks">
-  <div class="wrap">
-    <h2>{tx(lang, 'h_tracks')}</h2>
-    <p class="lead">{e(tx(lang, 'lead_tracks'))}</p>
-    <ul class="strecken">{strecken}</ul>
-    <a class="mehr" href="{PFAD[lang]['tracks']}">{e(tx(lang, 'more_tracks'))}</a>
-  </div>
-</section>
-
-<section id="faq">
-  <div class="wrap faq">
-    <h2>{tx(lang, 'h_faq')}</h2>
-    {faq}
-    <p style="margin-top:28px">{tx(lang, 'faq_more')}</p>
-  </div>
-</section>
-
-<section class="team">
-  <div class="wrap">
-    <h2>{tx(lang, 'h_team')}</h2>
-    <p style="max-width:720px;margin:0 0 26px">{tx(lang, 'team')}</p>
-    {ride(lang)}
-  </div>
-</section>
-</main>"""
-    pre = ('<link rel="preload" as="image" href="/img/hero-beach-jump-hoch-720.webp" media="(max-aspect-ratio: 4/5)" fetchpriority="high">\n'
-           '<link rel="preload" as="image" href="/img/hero-beach-jump-1600.webp" imagesrcset="/img/hero-beach-jump-800.webp 800w, /img/hero-beach-jump-1600.webp 1600w" '
-           'imagesizes="100vw" media="(min-aspect-ratio: 801/1000)" fetchpriority="high">\n')
-    ld = graph(ORG, website(lang), videogame(lang), faqpage(lang, pfad))
-    return seite(lang, pfad, tx(lang, 'home_titel'), tx(lang, 'home_desc'), body, ld, og_titel=tx(lang, 'home_og'), preload=pre)
+</header>"""
+    pre = (f'<link rel="preload" as="image" href="/img/{HERO}-hoch-700.webp" media="(max-aspect-ratio: 4/5)" fetchpriority="high">\n'
+           f'<link rel="preload" as="image" href="/img/{HERO}-1600.webp" imagesrcset="/img/{HERO}-800.webp 800w, /img/{HERO}-1600.webp 1600w" '
+           'imagesizes="100vw" media="(min-aspect-ratio: 801/1000)" fetchpriority="high">\n'
+           '<link rel="preconnect" href="https://www.crazygames.com">\n')
+    ld = graph(ORG, website(lang), videogame(lang))
+    return seite(lang, pfad, tx(lang, 'home_titel'), tx(lang, 'home_desc'), body, ld, og_titel=tx(lang, 'home_og'), preload=pre,
+                 css_extra=TOR_CSS.strip(), fuss=tor_fuss(lang), js_extra=TOR_JS,
+                 fonts=FONTS.split('\n')[0] + '\n')  # nur Barlow Condensed Italic 900 (H1, Play): LCP-Text
 
 
 # ── Strecken-Seite ─────────────────────────────────────────────────────────────────────────────────
@@ -832,7 +902,7 @@ def atom(lang):
 def bilder_fuer(p):
     """Bilder einer Seite für die Bilder-Sitemap."""
     if p in [PFAD[l]['home'] for l in SPRACHEN]:
-        return ['/img/hero-beach-jump-1600.webp', '/img/og.jpg'] + [bild_url(t) for t in TRACKS]
+        return [f'/img/{HERO}-1600.webp', '/img/og.jpg']
     if p in ('/press/', '/presse/'):
         return ['/presse/mxroyale_key_art_1920.jpg'] + ['/presse/' + n for _, n, _, _ in PRESSE_SHOTS]
     if p in [PFAD[l]['tracks'] for l in SPRACHEN]:

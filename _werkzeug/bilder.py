@@ -27,10 +27,10 @@ STRECKEN_SHOTS = {
     'herbst': os.path.join(SIEGER, 'B09.png'),
     'arena': os.path.join(SIEGER, 'B30.png'),
 }
-HERO_QUER = os.path.join(SIEGER, 'B02.png')
-HERO_HOCH = os.path.join(SIEGER, 'B02_916.png')
-HERO_NAME = 'hero-beach-jump'
-HERO_HOCH_Y = 700  # oberer Rand des 1080×1300-Ausschnitts aus dem 9:16-Render
+# Startgatter-Seite (14.12.2026): Feld nach dem Gatterfall auf Sunvale, Quelle = Pressefoto im Repo (1920×1080)
+HERO_QUELLE = os.path.join(ROOT, 'presse', 'mx-royale-gate-pack-sunvale-mx-park.jpg')
+HERO_NAME = 'start-gatter'
+HERO_HOCH_X = (520, 1360)  # Ausschnitt fürs Handy (840×1080, Fahrer-Pulk in der Mitte)
 
 
 def speichere(im, rel, q):
@@ -66,18 +66,20 @@ def main():
         os.replace(ziel + '.tmp', ziel)
         print('presse/' + name, os.path.getsize(ziel) // 1024, 'KB')
         speichere(im.resize((480, 270), Image.LANCZOS), 'presse/vorschau/' + name.replace('.jpg', '-480.webp'), 70)
-    q = Image.open(HERO_QUER).convert('RGB')
+    hero()
+
+
+def hero():
+    """Nur die Startseiten-Bilder:  python _werkzeug/bilder.py hero"""
+    q = Image.open(HERO_QUELLE).convert('RGB')
     speichere(q.resize((1600, 900), Image.LANCZOS), f'img/{HERO_NAME}-1600.webp', 70)
     speichere(q.resize((800, 450), Image.LANCZOS), f'img/{HERO_NAME}-800.webp', 68)
-    h = Image.open(HERO_HOCH).convert('RGB')
-    # Ausschnitt 1080×1300 (= 720×867), Fahrer im oberen Teil, damit er am Handy über dem Text steht
-    h = h.crop((0, HERO_HOCH_Y, 1080, HERO_HOCH_Y + 1300))
-    speichere(h.resize((720, 867), Image.LANCZOS), f'img/{HERO_NAME}-hoch-720.webp', 68)
-    for alt in ('hero-whip-1600.webp', 'hero-whip-800.webp', 'hero-whip-hoch-720.webp'):
+    h = q.crop((HERO_HOCH_X[0], 0, HERO_HOCH_X[1], 1080))
+    speichere(h.resize((700, 900), Image.LANCZOS), f'img/{HERO_NAME}-hoch-700.webp', 68)
+    for alt in ('hero-beach-jump-1600.webp', 'hero-beach-jump-800.webp', 'hero-beach-jump-hoch-720.webp'):
         if os.path.exists(os.path.join(ROOT, 'img', alt)):
             os.remove(os.path.join(ROOT, 'img', alt))
             print('entfernt', alt)
 
-
 if __name__ == '__main__':
-    main()
+    hero() if sys.argv[1:] == ['hero'] else main()
